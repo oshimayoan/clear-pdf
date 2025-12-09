@@ -1,0 +1,4 @@
+cryptography==44.0.0
+fastapi==0.115.5
+pypdf==5.1.0
+uvicorn[standard]==0.32.1
