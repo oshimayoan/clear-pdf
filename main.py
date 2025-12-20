@@ -292,7 +292,7 @@ async def upload_pdf_hx(file: UploadFile = File(...)):
             </div>
 
             <div id="add-pass" class="tab-content">
-                <form hx-post="/pdf/password/add/hx" hx-target="#step-3" hx-swap="outerHTML" class="space-y-4">
+                <form hx-post="/pdf/password/add/hx" hx-target="#step-2" hx-swap="outerHTML" class="space-y-4">
                     <input type="hidden" name="hash_filename" value="{hash_filename}">
                     <div class="space-y-2">
                         <label class="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">New Password</label>
@@ -306,7 +306,7 @@ async def upload_pdf_hx(file: UploadFile = File(...)):
             </div>
 
             <div id="remove-pass" class="tab-content hidden">
-                <form hx-post="/pdf/password/remove/hx" hx-target="#step-3" hx-swap="outerHTML" class="space-y-4">
+                <form hx-post="/pdf/password/remove/hx" hx-target="#step-2" hx-swap="outerHTML" class="space-y-4">
                     <input type="hidden" name="hash_filename" value="{hash_filename}">
                     <div class="space-y-2">
                         <label class="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">Current Password</label>
@@ -318,8 +318,6 @@ async def upload_pdf_hx(file: UploadFile = File(...)):
                     </button>
                 </form>
             </div>
-            
-            <div id="step-3"></div>
         </div>
         """
     except HTTPException as e:
