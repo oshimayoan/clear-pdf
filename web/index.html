@@ -143,8 +143,35 @@
               onchange="updateFileName(this)"
             />
 
+            <div
+              id="progress-container"
+              class="mt-8 hidden animate-in fade-in slide-in-from-top-4 duration-500"
+            >
+              <div class="flex justify-between items-end mb-2">
+                <span
+                  class="text-xs font-black text-white/40 uppercase tracking-[0.2em] leading-none"
+                  >Uploading Data</span
+                >
+                <span
+                  id="progress-percent"
+                  class="text-sm font-black text-white leading-none"
+                  >0%</span
+                >
+              </div>
+              <div
+                class="h-3 bg-white/5 rounded-full overflow-hidden border border-white/5 p-0.5"
+              >
+                <div
+                  id="progress-bar"
+                  class="h-full bg-gradient-to-r from-red-600 to-primary rounded-full transition-all duration-300 ease-out shadow-[0_0_15px_rgba(153,0,0,0.5)]"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+
             <button
               type="submit"
+              id="upload-button"
               class="w-full mt-8 bg-white text-black hover:bg-gray-100 font-extrabold py-4 rounded-2xl shadow-xl transition-all duration-300 active:scale-[0.98] disabled:opacity-50 group overflow-hidden relative"
             >
               <div
@@ -260,6 +287,31 @@
           }
         });
       }
+
+      // Handle HTMX Upload Progress
+      document.body.addEventListener('htmx:xhr:progress', function (evt) {
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const uploadButton = document.getElementById('upload-button');
+
+        if (evt.detail.lengthComputable) {
+          progressContainer.classList.remove('hidden');
+          if (uploadButton) uploadButton.disabled = true;
+
+          const percent = Math.round(
+            (evt.detail.loaded / evt.detail.total) * 100
+          );
+          progressBar.style.width = percent + '%';
+          progressPercent.textContent = percent + '%';
+
+          if (percent >= 100) {
+            setTimeout(() => {
+              progressPercent.textContent = 'Finalizing...';
+            }, 500);
+          }
+        }
+      });
     </script>
   </body>
 </html>
