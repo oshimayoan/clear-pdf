@@ -29,6 +29,37 @@ def cleanup_original_file(file_path: Path):
         print(f"Warning: Could not delete original file {file_path}: {e}")
 
 
+def error_fragment(message: str, reload_button: bool = True):
+    """
+    Return a premium HTML fragment for error messages.
+    """
+    reload_html = ""
+    if reload_button:
+        reload_html = """
+        <button onclick="window.location.reload()" class="mt-6 text-xs font-bold text-red-400 hover:text-red-300 transition-colors uppercase tracking-[0.2em] flex items-center justify-center w-full gap-2 group">
+            <svg class="w-4 h-4 transition-transform group-hover:rotate-180 duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            Try Again
+        </button>
+        """
+    
+    return f"""
+    <div class="animate-in fade-in zoom-in-95 duration-300 text-center py-4">
+        <div class="w-20 h-20 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-6 shadow-[0_0_30px_rgba(239,68,68,0.2)] border border-red-500/20 font-black animate-pulse">
+            !
+        </div>
+        <h4 class="text-sm font-black text-red-500 uppercase tracking-[0.4em] mb-4 leading-none">Operation Failed</h4>
+        <div class="px-2">
+            <p class="text-white/90 text-sm leading-relaxed font-semibold bg-white/5 p-4 rounded-2xl border border-white/5 shadow-inner mb-6 mx-auto max-w-[280px]">
+                {message}
+            </p>
+        </div>
+        {reload_html}
+    </div>
+    """
+
+
 @app.get("/", response_class=HTMLResponse)
 def read_root():
     index_path = Path("web/index.html")
@@ -128,7 +159,7 @@ async def add_password(request: PasswordProtectRequest):
     if not input_file_path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"File '{request.hash_filename}' not found"
+            detail="The requested file could not be found."
         )
     
     try:
@@ -196,7 +227,7 @@ async def remove_password(request: PasswordProtectRequest):
     if not input_file_path.exists():
         raise HTTPException(
             status_code=404,
-            detail=f"File '{request.hash_filename}' not found"
+            detail="The requested file could not be found."
         )
     
     try:
@@ -321,9 +352,9 @@ async def upload_pdf_hx(file: UploadFile = File(...)):
         </div>
         """
     except HTTPException as e:
-        return f'<div class="error-msg fade-in">{e.detail}</div>'
+        return error_fragment(e.detail)
     except Exception as e:
-        return f'<div class="error-msg fade-in">Error: {str(e)}</div>'
+        return error_fragment(f"Unexpected error: {str(e)}")
 
 
 @app.post("/pdf/password/add/hx", response_class=HTMLResponse)
@@ -352,9 +383,9 @@ async def add_password_hx(hash_filename: str = Form(...), password: str = Form(.
         </div>
         """
     except HTTPException as e:
-        return f'<div class="error-msg fade-in mt-4">{e.detail}</div>'
+        return error_fragment(e.detail)
     except Exception as e:
-        return f'<div class="error-msg fade-in mt-4">Error: {str(e)}</div>'
+        return error_fragment(str(e))
 
 
 @app.post("/pdf/password/remove/hx", response_class=HTMLResponse)
@@ -383,6 +414,6 @@ async def remove_password_hx(hash_filename: str = Form(...), password: str = For
         </div>
         """
     except HTTPException as e:
-        return f'<div class="error-msg fade-in mt-4">{e.detail}</div>'
+        return error_fragment(e.detail)
     except Exception as e:
-        return f'<div class="error-msg fade-in mt-4">Error: {str(e)}</div>'
+        return error_fragment(str(e))
