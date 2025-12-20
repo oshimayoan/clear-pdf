@@ -15,6 +15,9 @@ COPY requirements.txt .
 # Install any needed packages specified in requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Copy static assets
+COPY web/ ./web/
+
 # Copy the rest of the application code
 COPY . .
 

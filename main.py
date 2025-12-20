@@ -60,6 +60,11 @@ def error_fragment(message: str, reload_button: bool = True):
     """
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse("web/favicon.png")
+
+
 @app.get("/", response_class=HTMLResponse)
 def read_root():
     index_path = Path("web/index.html")
