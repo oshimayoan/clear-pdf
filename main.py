@@ -2,22 +2,28 @@ from pathlib import Path
 import hashlib
 from datetime import datetime
 
-from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import JSONResponse, FileResponse
+from fastapi import FastAPI, File, UploadFile, HTTPException, Depends, Form
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
 from pydantic import BaseModel
-
 from protect import add_password_to_pdf, remove_password_from_pdf
 
 app = FastAPI()
+
+# Serve static files from the 'web' directory
+app.mount("/static", StaticFiles(directory="web"), name="static")
 
 # Create uploads directory if it doesn't exist
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def read_root():
-    return {"Hello": "World"}
+    index_path = Path("web/index.html")
+    if index_path.exists():
+        return index_path.read_text()
+    return "<h1>ClearPDF API is running. Create web/index.html to see the UI.</h1>"
 
 
 @app.post("/pdf/upload/")
@@ -242,3 +248,126 @@ async def download_file(filename: str):
         filename=filename,
         media_type='application/pdf'
     )
+
+
+# HTMX Endpoints
+@app.post("/pdf/upload/hx", response_class=HTMLResponse)
+async def upload_pdf_hx(file: UploadFile = File(...)):
+    try:
+        response = await upload_pdf(file)
+        import json
+        data = json.loads(response.body)
+        hash_filename = data["hash_filename"]
+        original_filename = data["original_filename"]
+        
+        return f"""
+        <div id="step-2" class="animate-in fade-in duration-500">
+            <h2 class="text-2xl font-bold mb-6 text-white text-center">Select Action for "{original_filename}"</h2>
+            <input type="hidden" id="current-hash" value="{hash_filename}">
+            
+            <div class="flex p-1 bg-white/5 rounded-xl mb-6 backdrop-blur-sm border border-white/10">
+                <button class="flex-1 py-2 px-4 rounded-lg text-sm font-semibold transition-all duration-200 bg-white/10 text-white shadow-lg" 
+                        id="tab-btn-add" 
+                        onclick="switchTab('add-pass')">Add Password</button>
+                <button class="flex-1 py-2 px-4 rounded-lg text-sm font-semibold transition-all duration-200 text-gray-400 hover:text-white" 
+                        id="tab-btn-remove" 
+                        onclick="switchTab('remove-pass')">Remove Password</button>
+            </div>
+
+            <div id="add-pass" class="tab-content">
+                <form hx-post="/pdf/password/add/hx" hx-target="#step-3" hx-swap="outerHTML" class="space-y-4">
+                    <input type="hidden" name="hash_filename" value="{hash_filename}">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">New Password</label>
+                        <input type="password" name="password" required placeholder="••••••••" 
+                               class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-[#900]/50 focus:border-[#900] transition-all">
+                    </div>
+                    <button type="submit" class="w-full bg-[#900] hover:bg-[#b00] text-white font-bold py-3 rounded-xl shadow-lg shadow-[#900]/20 transition-all active:scale-[0.98]">
+                        Add Protection
+                    </button>
+                </form>
+            </div>
+
+            <div id="remove-pass" class="tab-content hidden">
+                <form hx-post="/pdf/password/remove/hx" hx-target="#step-3" hx-swap="outerHTML" class="space-y-4">
+                    <input type="hidden" name="hash_filename" value="{hash_filename}">
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">Current Password</label>
+                        <input type="password" name="password" required placeholder="••••••••" 
+                               class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-[#900]/50 focus:border-[#900] transition-all">
+                    </div>
+                    <button type="submit" class="w-full bg-[#900] hover:bg-[#b00] text-white font-bold py-3 rounded-xl shadow-lg shadow-[#900]/20 transition-all active:scale-[0.98]">
+                        Remove Protection
+                    </button>
+                </form>
+            </div>
+            
+            <div id="step-3"></div>
+        </div>
+        """
+    except HTTPException as e:
+        return f'<div class="error-msg fade-in">{e.detail}</div>'
+    except Exception as e:
+        return f'<div class="error-msg fade-in">Error: {str(e)}</div>'
+
+
+@app.post("/pdf/password/add/hx", response_class=HTMLResponse)
+async def add_password_hx(hash_filename: str = Form(...), password: str = Form(...)):
+    try:
+        request = PasswordProtectRequest(hash_filename=hash_filename, password=password)
+        response = await add_password(request)
+        import json
+        data = json.loads(response.body)
+        download_link = data["download_link"]
+        
+        return f"""
+        <div id="step-3" class="animate-in zoom-in duration-500 mt-8 p-8 bg-white/5 backdrop-blur-md rounded-3xl border border-white/10 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner border border-emerald-500/30">
+                ✓
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-white">Protection Added!</h3>
+            <p class="mb-6 text-gray-400">Your PDF is now encrypted and secure.</p>
+            <a href="/pdf{download_link}" class="block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]" download>
+                Download Protected PDF
+            </a>
+            <button onclick="window.location.reload()" class="mt-6 text-sm text-gray-500 hover:text-white transition-colors flex items-center justify-center w-full gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                Start Over
+            </button>
+        </div>
+        """
+    except HTTPException as e:
+        return f'<div class="error-msg fade-in mt-4">{e.detail}</div>'
+    except Exception as e:
+        return f'<div class="error-msg fade-in mt-4">Error: {str(e)}</div>'
+
+
+@app.post("/pdf/password/remove/hx", response_class=HTMLResponse)
+async def remove_password_hx(hash_filename: str = Form(...), password: str = Form(...)):
+    try:
+        request = PasswordProtectRequest(hash_filename=hash_filename, password=password)
+        response = await remove_password(request)
+        import json
+        data = json.loads(response.body)
+        download_link = data["download_link"]
+        
+        return f"""
+        <div id="step-3" class="animate-in zoom-in duration-500 mt-8 p-8 bg-white/5 backdrop-blur-md rounded-3xl border border-white/10 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center text-3xl mx-auto mb-6 shadow-inner border border-emerald-500/30">
+                ✓
+            </div>
+            <h3 class="text-xl font-bold mb-2 text-white">Password Removed!</h3>
+            <p class="mb-6 text-gray-400">Your PDF is now unlocked and ready.</p>
+            <a href="/pdf{download_link}" class="block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]" download>
+                Download Unlocked PDF
+            </a>
+            <button onclick="window.location.reload()" class="mt-6 text-sm text-gray-500 hover:text-white transition-colors flex items-center justify-center w-full gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                Start Over
+            </button>
+        </div>
+        """
+    except HTTPException as e:
+        return f'<div class="error-msg fade-in mt-4">{e.detail}</div>'
+    except Exception as e:
+        return f'<div class="error-msg fade-in mt-4">Error: {str(e)}</div>'

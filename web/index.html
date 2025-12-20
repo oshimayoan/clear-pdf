@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ClearPDF - Secure Your Documents</title>
+    <meta
+      name="description"
+      content="Add or remove password protection from your PDF files with ease and military-grade security."
+    />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#990000',
+            },
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+            animation: {
+              gradient: 'gradient 8s linear infinite',
+            },
+            keyframes: {
+              gradient: {
+                '0%, 100%': {
+                  'background-size': '200% 200%',
+                  'background-position': 'left center',
+                },
+                '50%': {
+                  'background-size': '200% 200%',
+                  'background-position': 'right center',
+                },
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <style type="text/tailwindcss">
+      @layer utilities {
+        .glass-card {
+          @apply bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl;
+        }
+        .text-gradient {
+          @apply bg-clip-text text-transparent bg-gradient-to-r from-red-600 to-primary;
+        }
+      }
+
+      body {
+        background-color: #0f172a;
+        min-height: 100vh;
+      }
+
+      .htmx-indicator {
+        display: none;
+      }
+      .htmx-request .htmx-indicator {
+        @apply flex items-center justify-center;
+      }
+      .htmx-request .htmx-default {
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md">
+      <header
+        class="text-center mb-12 animate-in fade-in slide-in-from-top-4 duration-700"
+      >
+        <h1 class="text-5xl font-black tracking-tight text-white mb-3">
+          Clear<span class="text-gradient">PDF</span>
+        </h1>
+        <p class="text-gray-400 font-medium">
+          Securely encrypt or unlock your PDF documents
+        </p>
+      </header>
+
+      <main
+        id="app-content"
+        class="glass-card rounded-[2.5rem] p-8 md:p-10 animate-in fade-in zoom-in-95 duration-500"
+      >
+        <div id="step-1">
+          <form
+            id="upload-form"
+            hx-post="/pdf/upload/hx"
+            hx-target="#app-content"
+            hx-swap="innerHTML"
+            hx-encoding="multipart/form-data"
+          >
+            <div
+              class="group relative cursor-pointer"
+              onclick="document.getElementById('file-input').click()"
+            >
+              <div
+                class="absolute -inset-1 bg-gradient-to-r from-red-700 to-primary rounded-3xl blur opacity-10 group-hover:opacity-30 transition duration-500"
+              ></div>
+              <div
+                class="relative bg-black/20 border-2 border-dashed border-white/10 rounded-3xl p-10 text-center transition-all duration-300 group-hover:border-primary/50 group-hover:bg-black/30"
+              >
+                <div
+                  class="text-5xl mb-4 transform transition duration-500 group-hover:scale-110 group-hover:rotate-3"
+                >
+                  📄
+                </div>
+                <p
+                  id="file-name"
+                  class="text-lg font-bold text-gray-300 mb-1 leading-tight group-hover:text-white transition-colors"
+                >
+                  Click or drag your PDF here
+                </p>
+                <p
+                  class="text-xs text-gray-500 font-medium tracking-wide uppercase"
+                >
+                  Max 10MB • PDF only
+                </p>
+              </div>
+            </div>
+
+            <input
+              type="file"
+              id="file-input"
+              name="file"
+              accept=".pdf"
+              class="hidden"
+              onchange="updateFileName(this)"
+            />
+
+            <button
+              type="submit"
+              class="w-full mt-8 bg-white text-black hover:bg-gray-100 font-extrabold py-4 rounded-2xl shadow-xl transition-all duration-300 active:scale-[0.98] disabled:opacity-50 group overflow-hidden relative"
+            >
+              <div
+                class="absolute inset-0 bg-gradient-to-r from-red-600/10 to-primary/10 opacity-0 group-hover:opacity-100 transition-opacity"
+              ></div>
+              <span class="htmx-indicator">
+                <svg
+                  class="animate-spin h-5 w-5 mr-3 text-black"
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                  ></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                Uploading...
+              </span>
+              <span class="htmx-default">Upload PDF</span>
+            </button>
+          </form>
+        </div>
+      </main>
+
+      <footer
+        class="mt-10 text-center text-gray-500 text-sm font-medium tracking-wide"
+      >
+        &copy; 2025 by oshimayoan.
+      </footer>
+    </div>
+
+    <script>
+      function updateFileName(input) {
+        const fileNameDisplay = document.getElementById('file-name');
+        if (input.files && input.files[0]) {
+          fileNameDisplay.textContent = input.files[0].name;
+          fileNameDisplay.classList.remove('text-gray-300');
+          fileNameDisplay.classList.add('text-white');
+        }
+      }
+
+      function switchTab(tabId) {
+        // Update Tab buttons
+        const addBtn = document.getElementById('tab-btn-add');
+        const removeBtn = document.getElementById('tab-btn-remove');
+
+        if (tabId === 'add-pass') {
+          addBtn.classList.add('bg-white/10', 'text-white', 'shadow-lg');
+          addBtn.classList.remove('text-gray-400');
+          removeBtn.classList.remove('bg-white/10', 'text-white', 'shadow-lg');
+          removeBtn.classList.add('text-gray-400');
+
+          document.getElementById('add-pass').classList.remove('hidden');
+          document.getElementById('remove-pass').classList.add('hidden');
+        } else {
+          removeBtn.classList.add('bg-white/10', 'text-white', 'shadow-lg');
+          removeBtn.classList.remove('text-gray-400');
+          addBtn.classList.remove('bg-white/10', 'text-white', 'shadow-lg');
+          addBtn.classList.add('text-gray-400');
+
+          document.getElementById('remove-pass').classList.remove('hidden');
+          document.getElementById('add-pass').classList.add('hidden');
+        }
+      }
+
+      // Handle drag and drop
+      const dropzone = document.querySelector('.group.relative.cursor-pointer');
+      if (dropzone) {
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
+          dropzone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+
+        dropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer.files;
+          if (files.length > 0 && files[0].type === 'application/pdf') {
+            document.getElementById('file-input').files = files;
+            updateFileName(document.getElementById('file-input'));
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
