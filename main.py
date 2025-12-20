@@ -327,7 +327,7 @@ async def upload_pdf_hx(file: UploadFile = File(...)):
                     <input type="hidden" name="hash_filename" value="{hash_filename}">
                     <div class="space-y-2">
                         <label class="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">New Password</label>
-                        <input type="password" name="password" required placeholder="••••••••" 
+                        <input type="password" name="password" minlength="6" required placeholder="••••••••" 
                                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-[#900]/50 focus:border-[#900] transition-all">
                     </div>
                     <button type="submit" class="w-full bg-[#900] hover:bg-[#b00] text-white font-bold py-3 rounded-xl shadow-lg shadow-[#900]/20 transition-all active:scale-[0.98]">
@@ -341,7 +341,7 @@ async def upload_pdf_hx(file: UploadFile = File(...)):
                     <input type="hidden" name="hash_filename" value="{hash_filename}">
                     <div class="space-y-2">
                         <label class="block text-xs font-medium text-gray-400 uppercase tracking-wider ml-1">Current Password</label>
-                        <input type="password" name="password" required placeholder="••••••••" 
+                        <input type="password" name="password" minlength="6" required placeholder="••••••••" 
                                class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-[#900]/50 focus:border-[#900] transition-all">
                     </div>
                     <button type="submit" class="w-full bg-[#900] hover:bg-[#b00] text-white font-bold py-3 rounded-xl shadow-lg shadow-[#900]/20 transition-all active:scale-[0.98]">
