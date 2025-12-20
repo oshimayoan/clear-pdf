@@ -18,6 +18,17 @@ UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 
+def cleanup_original_file(file_path: Path):
+    """
+    Safely delete a file from the filesystem.
+    """
+    try:
+        if file_path.exists():
+            file_path.unlink()
+    except Exception as e:
+        print(f"Warning: Could not delete original file {file_path}: {e}")
+
+
 @app.get("/", response_class=HTMLResponse)
 def read_root():
     index_path = Path("web/index.html")
@@ -138,6 +149,9 @@ async def add_password(request: PasswordProtectRequest):
             request.password
         )
         
+        # Remove the original file after the new one is generated
+        cleanup_original_file(input_file_path)
+        
         # Generate download link
         download_link = f"/download/{locked_hash_filename}"
         
@@ -202,6 +216,9 @@ async def remove_password(request: PasswordProtectRequest):
             str(output_file_path),
             request.password
         )
+        
+        # Remove the original file after the new one is generated
+        cleanup_original_file(input_file_path)
         
         # Generate download link
         download_link = f"/download/{unlocked_hash_filename}"
