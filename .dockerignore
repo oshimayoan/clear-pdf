@@ -1,0 +1,10 @@
+.git
+.gitignore
+.venv
+__pycache__
+uploads/*
+.DS_Store
+.agent/
+README.md
+Dockerfile
+.dockerignore

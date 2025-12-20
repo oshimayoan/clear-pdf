@@ -35,7 +35,20 @@ ClearPDF is a sleek, modern web application designed for securing and unlocking 
    pip install -r requirements.txt
    ```
 
-### Running the Application
+### Running with Docker
+
+1. **Build the Docker image**:
+
+   ```bash
+   docker build -t clear-pdf .
+   ```
+
+2. **Run the container**:
+   ```bash
+   docker run -p 8000:8000 clear-pdf
+   ```
+
+### Running Locally
 
 1. **Start the FastAPI server**:
 
