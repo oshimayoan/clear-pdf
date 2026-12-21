@@ -124,7 +124,7 @@
                   id="file-name"
                   class="text-lg font-bold text-gray-300 mb-1 leading-tight group-hover:text-white transition-colors"
                 >
-                  Click or drag your PDF here
+                  Click or drag your PDFs here
                 </p>
                 <p
                   class="text-xs text-gray-500 font-medium tracking-wide uppercase"
@@ -137,8 +137,9 @@
             <input
               type="file"
               id="file-input"
-              name="file"
+              name="files"
               accept=".pdf"
+              multiple
               class="hidden"
               onchange="updateFileName(this)"
             />
@@ -200,7 +201,7 @@
                 </svg>
                 Uploading...
               </span>
-              <span class="htmx-default">Upload PDF</span>
+              <span class="htmx-default">Upload PDFs</span>
             </button>
           </form>
         </div>
@@ -234,13 +235,29 @@
     </div>
 
     <script>
+      const MAX_LISTED_FILE_NAMES = 3;
+
+      function describeSelectedFiles(files) {
+        const names = Array.from(files, (file) => file.name);
+        if (names.length === 1) return names[0];
+
+        const listed = names.slice(0, MAX_LISTED_FILE_NAMES).join(', ');
+        const hiddenCount = names.length - MAX_LISTED_FILE_NAMES;
+        const suffix = hiddenCount > 0 ? ` and ${hiddenCount} more` : '';
+        return `${names.length} files selected: ${listed}${suffix}`;
+      }
+
       function updateFileName(input) {
         const fileNameDisplay = document.getElementById('file-name');
-        if (input.files && input.files[0]) {
-          fileNameDisplay.textContent = input.files[0].name;
-          fileNameDisplay.classList.remove('text-gray-300');
-          fileNameDisplay.classList.add('text-white');
-        }
+        if (!input.files || input.files.length === 0) return;
+
+        fileNameDisplay.textContent = describeSelectedFiles(input.files);
+        fileNameDisplay.classList.remove('text-gray-300');
+        fileNameDisplay.classList.add('text-white');
+      }
+
+      function isPdf(file) {
+        return file.type === 'application/pdf';
       }
 
       function switchTab(tabId) {
@@ -280,11 +297,14 @@
         }
 
         dropzone.addEventListener('drop', (e) => {
-          const files = e.dataTransfer.files;
-          if (files.length > 0 && files[0].type === 'application/pdf') {
-            document.getElementById('file-input').files = files;
-            updateFileName(document.getElementById('file-input'));
-          }
+          const pdfs = Array.from(e.dataTransfer.files).filter(isPdf);
+          if (pdfs.length === 0) return;
+
+          const transfer = new DataTransfer();
+          pdfs.forEach((pdf) => transfer.items.add(pdf));
+          const input = document.getElementById('file-input');
+          input.files = transfer.files;
+          updateFileName(input);
         });
       }
 
