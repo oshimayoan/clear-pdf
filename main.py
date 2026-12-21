@@ -29,7 +29,7 @@ PDF_EXTENSION = ".pdf"
 ZIP_FILENAME = "clearpdf.zip"
 UNNAMED_FILE = "Unnamed file"
 
-UPLOAD_NAME_PATTERN = re.compile(r"[0-9a-f]{64}\.pdf")
+INPUT_NAME_PATTERN = re.compile(r"[0-9a-f]{64}(?:_locked|_unlocked)?\.pdf")
 OUTPUT_NAME_PATTERN = re.compile(r"[0-9a-f]{64}_(?:locked|unlocked)\.pdf")
 
 STATUS_BAD_REQUEST = 400
@@ -181,7 +181,7 @@ async def save_upload(file: UploadFile) -> UploadedFile | FailedFile:
 
 def process_file(uploaded: UploadedFile, password: str, action: Action) -> FileResult:
     original_filename = uploaded.original_filename
-    if not UPLOAD_NAME_PATTERN.fullmatch(uploaded.hash_filename):
+    if not INPUT_NAME_PATTERN.fullmatch(uploaded.hash_filename):
         return FailedFile(original_filename, "Invalid file reference")
 
     input_path = UPLOAD_DIR / uploaded.hash_filename

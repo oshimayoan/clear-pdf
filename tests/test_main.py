@@ -413,3 +413,22 @@ def test_json_password_endpoints_return_404_for_unknown_file(client: TestClient)
     )
 
     assert response.status_code == 404
+
+
+def test_json_remove_endpoint_unlocks_a_file_locked_by_the_add_endpoint(client: TestClient):
+    uploaded = client.post(
+        "/pdf/upload/", files={"file": ("doc.pdf", make_pdf(), PDF_TYPE)}
+    )
+    locked = client.post(
+        "/pdf/password/add/",
+        json={"hash_filename": uploaded.json()["hash_filename"], "password": PASSWORD},
+    )
+
+    unlocked = client.post(
+        "/pdf/password/remove/",
+        json={"hash_filename": locked.json()["locked_hash_filename"], "password": PASSWORD},
+    )
+
+    assert unlocked.status_code == 200
+    unlocked_download = client.get(unlocked.json()["download_link"])
+    assert not open_pdf(unlocked_download.content).is_encrypted
