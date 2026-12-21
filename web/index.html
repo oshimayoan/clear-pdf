@@ -309,7 +309,9 @@
       }
 
       // Handle HTMX Upload Progress
-      document.body.addEventListener('htmx:xhr:progress', function (evt) {
+      document
+        .getElementById('upload-form')
+        .addEventListener('htmx:xhr:progress', function (evt) {
         const progressContainer = document.getElementById('progress-container');
         const progressBar = document.getElementById('progress-bar');
         const progressPercent = document.getElementById('progress-percent');
